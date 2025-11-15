@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Claus Ventas - Tienda en Línea</title>
+
+<style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f3f3f3; }
+    header { background: #b30000; color:white; padding:20px; text-align:center; }
+    .top-bar { display:flex; justify-content:center; gap:15px; margin-top:10px; flex-wrap:wrap; }
+    .top-bar input, select { padding:10px; border-radius:5px; border:none; font-size:16px; }
+
+    .productos { display:flex; flex-wrap:wrap; justify-content:center; margin:20px; }
+    .item {
+        background:white; border:1px solid #ccc; padding:15px; width:260px;
+        border-radius:10px; margin:10px; transition:.2s;
+    }
+    .item:hover { transform:scale(1.04); }
+    .item img { width:100%; border-radius:8px; }
+
+    button {
+        background:#b30000; color:white; width:100%; padding:10px;
+        border:none; margin-top:7px; cursor:pointer;
+    }
+    button:hover { background:#7a0000; }
+
+    #carritoBox {
+        position:fixed; top:0; right:-400px; width:350px; height:100%;
+        background:white; padding:20px; transition:.4s; overflow-y:auto;
+        border-left:4px solid #b30000;
+    }
+
+    #avisos {
+        background:#ffe09b; padding:10px; display:none; text-align:center;
+    }
+
+    /* Estilos formulario tarjeta */
+    .tarjetaBox input {
+        width:100%; padding:8px; margin-top:5px; margin-bottom:10px;
+        border-radius:5px; border:1px solid #aaa;
+    }
+
+    /* POP-UP APARTADO */
+    #popupApartado {
+        position: fixed;
+        top: 20px; right: 20px;
+        background: #ffeb99;
+        border: 2px solid #b30000;
+        padding: 15px 20px;
+        border-radius: 10px;
+        display: none;
+        z-index: 9999;
+    }
+    #popupApartado input {
+        width:100%; padding:5px; margin:5px 0; border-radius:5px; border:1px solid #aaa;
+    }
+    #popupApartado button {
+        background: #b30000; color:white; border:none; padding:5px 10px;
+        border-radius:5px; margin-top:10px; cursor:pointer;
+    }
+    #popupApartado button:hover { background:#7a0000; }
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🛍️ CLAUS VENTAS</h1>
+
+    <div class="top-bar">
+        <input id="buscador" type="text" placeholder="Buscar productos..." onkeyup="buscar()">
+
+        <select id="filtroMarca" onchange="filtrarMarca()">
+            <option value="todos">Todas las marcas</option>
+            <option>Calvin Klein</option>
+            <option>Michael Kors</option>
+            <option>Lacoste</option>
+            <option>Guess</option>
+            <option>Polo</option>
+            <option>Karl Lagerfeld</option>
+            <option>Tommy Hilfiger</option>
+            <option>Armani</option>
+            <option>Nike</option>
+            <option>Adidas</option>
+            <option>Zara</option>
+        </select>
+
+        <button onclick="toggleCarrito()">🛒 Carrito</button>
+    </div>
+</header>
+
+<div id="avisos"></div>
+
+<!-- POP-UP APARTADO -->
+<div id="popupApartado">
+    <p id="mensajeApartado"></p>
+    <label>Tu celular:</label>
+    <input id="celularApartado" type="text" placeholder="Ej: +5215512345678">
+    <label>Tu correo:</label>
+    <input id="correoApartado" type="email" placeholder="ejemplo@mail.com">
+    <button onclick="cerrarPopup()">Cerrar</button>
+</div>
+
+<div id="listaProductos" class="productos"></div>
+
+<script>
+
+// ====================== CATÁLOGO ======================
+let productos = [
+    {marca:"Calvin Klein", nombre:"Tenis Calvin Klein Blancos", precio:2100, tallas:["25","26","27"], tipo:"tenis"},
+    {marca:"Calvin Klein", nombre:"Playera Calvin Klein Logo", precio:780, tallas:["S","M","L"], tipo:"playera"},
+    {marca:"Calvin Klein", nombre:"Abrigo Calvin Klein Mujer", precio:2400, tallas:["S","M","L"], tipo:"chamarra"},
+    {marca:"Calvin Klein", nombre:"Perfume Calvin Klein One", precio:1300, tallas:["100ml"], tipo:"perfume"},
+    {marca:"Michael Kors", nombre:"Bolsa Michael Kors Jet Set", precio:3500, tallas:["Única"], tipo:"bolsa"},
+    {marca:"Michael Kors", nombre:"Tenis Michael Kors Mujer", precio:2500, tallas:["24","25","26"], tipo:"tenis"},
+    {marca:"Michael Kors", nombre:"Perfume MK Gold", precio:1500, tallas:["100ml"], tipo:"perfume"},
+    {marca:"Lacoste", nombre:"Tenis Lacoste Court Line", precio:2300, tallas:["26","27","28"], tipo:"tenis"},
+    {marca:"Lacoste", nombre:"Chamarra Lacoste Verde", precio:1900, tallas:["M","L"], tipo:"chamarra"},
+    {marca:"Lacoste", nombre:"Perfume Lacoste Blanc", precio:1400, tallas:["100ml"], tipo:"perfume"},
+    {marca:"Guess", nombre:"Bolsa Guess Rosa", precio:1700, tallas:["Única"], tipo:"bolsa"},
+    {marca:"Guess", nombre:"Tenis Guess Urban", precio:2000, tallas:["25","26"], tipo:"tenis"},
+    {marca:"Guess", nombre:"Perfume Guess Seductive", precio:1200, tallas:["100ml"], tipo:"perfume"},
+    {marca:"Polo", nombre:"Playera Polo Azul", precio:900, tallas:["S","M","L"], tipo:"playera"},
+    {marca:"Polo", nombre:"Chamarra Polo Roja", precio:1800, tallas:["M","L"], tipo:"chamarra"},
+    {marca:"Karl Lagerfeld", nombre:"Tenis Karl Lagerfeld Chunky", precio:2600, tallas:["24","25"], tipo:"tenis"},
+    {marca:"Karl Lagerfeld", nombre:"Bolsa Karl Lagerfeld Original", precio:2900, tallas:["Única"], tipo:"bolsa"},
+    {marca:"Tommy Hilfiger", nombre:"Playera Tommy Azul", precio:1400, tallas:["S","M","L"], tipo:"playera"},
+    {marca:"Tommy Hilfiger", nombre:"Sudadera Tommy Azul", precio:1900, tallas:["M","L"], tipo:"sudadera"},
+    {marca:"Armani", nombre:"Perfume Acqua Di Gio", precio:2200, tallas:["100ml"], tipo:"perfume"},
+    {marca:"Armani", nombre:"Tenis Armani Exchange Premium", precio:2600, tallas:["26","27","28"], tipo:"tenis"},
+    {marca:"Nike", nombre:"Tenis Nike Air Force", precio:2300, tallas:["26","27","28"], tipo:"tenis"},
+    {marca:"Nike", nombre:"Chamarra Nike Negra", precio:1800, tallas:["M","L"], tipo:"chamarra"},
+    {marca:"Adidas", nombre:"Tenis Adidas Superstar", precio:2000, tallas:["26","27","28"], tipo:"tenis"},
+    {marca:"Adidas", nombre:"Playera Adidas Negra", precio:850, tallas:["S","M","L"], tipo:"playera"},
+    {marca:"Zara", nombre:"Chamarra Zara Mujer", precio:1600, tallas:["S","M","L"], tipo:"chamarra"},
+    {marca:"Zara", nombre:"Tenis Zara Urban", precio:1500, tallas:["24","25","26"], tipo:"tenis"},
+];
+
+// ====================== MOSTRAR PRODUCTOS ======================
+function renderProductos(lista){
+    document.getElementById("listaProductos").innerHTML = lista.map(p => `
+        <div class="item">
+            <img src="https://via.placeholder.com/260x320?text=${encodeURIComponent(p.nombre)}">
+            <h3>${p.nombre}</h3>
+            <p><b>Marca:</b> ${p.marca}</p>
+            <p><b>Tallas:</b> ${p.tallas.join(", ")}</p>
+            <p><b>Precio:</b> $${p.precio}</p>
+            <button onclick="agregarCarrito('${p.nombre}',${p.precio})">Agregar</button>
+            <button onclick="apartado('${p.nombre}',${p.precio})">Apartar 50%</button>
+        </div>
+    `).join("");
+}
+renderProductos(productos);
+
+// ====================== BUSCADOR ======================
+function buscar(){
+    let texto = document.getElementById("buscador").value.toLowerCase();
+    if(texto.trim()===""){ renderProductos(productos); return; }
+
+    let equivalencias = {
+        "tenis": ["tenis","sneakers","zapatos","calzado"],
+        "bolsa": ["bolsa","bolsos","bag","cartera"],
+        "perfume": ["perfume","fragancia","fragancias","colonia"],
+        "chamarra": ["chamarra","chamarras","abrigo","chaqueta","coat"],
+        "playera": ["playera","playeras","camiseta","t-shirt"],
+        "sudadera": ["sudadera","hoodie","sueter"],
+        "jeans": ["jeans","pantalon","pantalones"],
+    };
+
+    let tipoDetectado = null;
+    for(let tipo in equivalencias){
+        for(let palabra of equivalencias[tipo]){
+            if(texto.includes(palabra)){ tipoDetectado = tipo; }
+        }
+    }
+
+    let resultados = productos.filter(p =>
+        p.nombre.toLowerCase().includes(texto) ||
+        p.marca.toLowerCase().includes(texto) ||
+        (tipoDetectado && p.tipo.includes(tipoDetectado))
+    );
+
+    renderProductos(resultados);
+}
+
+// ====================== FILTRO MARCA ======================
+function filtrarMarca(){
+    let marca = document.getElementById("filtroMarca").value;
+    renderProductos(marca=="todos" ? productos : productos.filter(p => p.marca == marca));
+}
+
+// ====================== CARRITO ======================
+let carrito = [];
+function toggleCarrito(){ 
+    let box = document.getElementById("carritoBox");
+    box.style.right = box.style.right=="0px" ? "-400px" : "0px"; 
+}
+function agregarCarrito(nombre,precio){ carrito.push({nombre,precio}); mostrarCarrito(); }
+function mostrarCarrito(){
+    let html="";
+    carrito.forEach((p,i)=>{ html += `<p>${p.nombre} - $${p.precio} <button onclick="borrar(${i})">X</button></p>`; });
+    document.getElementById("carritoItems").innerHTML = html;
+    let total = carrito.reduce((s,p)=>s+p.precio,0);
+    document.getElementById("totalCarrito").innerText = total;
+}
+function borrar(i){ carrito.splice(i,1); mostrarCarrito(); }
+
+// ===================== SIMULACIÓN DE PAGO =====================
+function pagar(){
+    let num = document.getElementById("tarjeta").value;
+    let mes = document.getElementById("mes").value;
+    let ano = document.getElementById("ano").value;
+    let cvv = document.getElementById("cvv").value;
+    if(num.length !== 16){ alert("Número de tarjeta inválido."); return; }
+    if(cvv.length !== 3){ alert("CVV incorrecto."); return; }
+    alert("Pago aprobado ✔\nCompra realizada con éxito.");
+    carrito = [];
+    mostrarCarrito();
+}
+
+// ====================== APARTADOS CON POP-UP ======================
+let apartados = [];
+
+function cerrarPopup() {
+    document.getElementById('popupApartado').style.display = 'none';
+}
+
+function apartado(nombre, precio){
+    let fecha = new Date();
+    fecha.setDate(fecha.getDate()+3);
+
+    let celular = document.getElementById("celularApartado").value;
+    let correo = document.getElementById("correoApartado").value;
+
+    apartados.push({nombre, precio, limite: fecha, celular, correo});
+
+    let popup = document.getElementById("popupApartado");
+    document.getElementById("mensajeApartado").innerHTML = `Producto apartado: <b>${nombre}</b><br>Tienes 3 días para liquidar.`;
+    popup.style.display = "block";
+
+    // Simulación recordatorio
+    setTimeout(()=>{  
+        popup.innerHTML = `<p>⏰ Recordatorio: Tu apartado de <b>${nombre}</b> está por vencer.<br>Te queda 1 día para liquidar.</p>
+        <button onclick="cerrarPopup()">Cerrar</button>`;
+        popup.style.display = "block";
+
+        // Simulación de envío de SMS y correo
+        enviarAvisoSMS(celular, nombre);
+        enviarAvisoCorreo(correo, nombre);
+
+    }, 5000);
+}
+
+// Funciones simuladas para enviar SMS y correo
+function enviarAvisoSMS(celular, producto){
+    console.log(`Simulación: Enviar SMS a ${celular} sobre ${producto}`);
+}
+
+function enviarAvisoCorreo(correo, producto){
+    console.log(`Simulación: Enviar correo a ${correo} sobre ${producto}`);
+}
+
+// Avisos automáticos cada 60s
+setInterval(()=>{
+    let hoy = new Date();
+    let avisos = "";
+    let mostrar = false;
+
+    apartados.forEach(a=>{
+        let dias = Math.ceil((a.limite - hoy)/(1000*60*60*24));
+        if(dias <= 2){
+            mostrar = true;
+            avisos += `<p><b>Aviso:</b> ${a.nombre} se debe liquidar en ${dias} días.</p>`;
+        }
+    });
+
+    document.getElementById("avisos").innerHTML = avisos;
+    document.getElementById("avisos").style.display = mostrar ? "block" : "none";
+
+},60000);
+
+</script>
+
+<!-- CARRITO -->
+<div id="carritoBox">
+    <h2>Carrito Claus Ventas</h2>
+    <div id="carritoItems"></div>
+    <h3>Total: $<span id="totalCarrito">0</span></h3>
+    <hr>
+    <h3>Métodos de pago</h3>
+    <ul>
+        <li>💳 Tarjeta (Visa/Mastercard)</li>
+        <li>🏦 Transferencia</li>
+        <li>📦 Pago en Oxxo</li>
+        <li>🅿 PayPal</li>
+    </ul>
+
+    <h3>Simulación de pago con tarjeta</h3>
+    <div class="tarjetaBox">
+        <label>Número de tarjeta:</label>
+        <input id="tarjeta" type="text" maxlength="16" placeholder="1111 2222 3333 4444">
+        <label>Mes:</label>
+        <input id="mes" type="text" maxlength="2" placeholder="MM">
+        <label>Año:</label>
+        <input id="ano" type="text" maxlength="2" placeholder="AA">
+        <label>CVV:</label>
+        <input id="cvv" type="text" maxlength="3" placeholder="123">
+        <button onclick="pagar()">Pagar ahora</button>
+    </div>
+</div>
+
+</body>
+</html>
